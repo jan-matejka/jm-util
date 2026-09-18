@@ -26,7 +26,8 @@ function export_tag {
   local b=$(git branch --show-current)
   declare -g TAG=latest
   if [[ $b != "master" ]] && [[ $b != "main" ]]; then
-    TAG=$b
+    TAG=${b//\//-}
+    # / is not a valid tag character
   fi
   export TAG
 }
