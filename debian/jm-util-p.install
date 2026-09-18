@@ -4,3 +4,15 @@ usr/bin/jm-p-name
 usr/man/man1/jm-p.1
 usr/man/man1/jm-p-debug.1
 usr/man/man1/jm-p-name.1
+usr/bin/jm-p-compose
+usr/bin/jm-p-compose-svc
+usr/bin/jm-podman
+usr/bin/p-c
+usr/bin/p-n
+usr/bin/pc-c
+usr/bin/pc-container
+usr/bin/pc-n
+usr/bin/pc-network
+usr/man/man1/jm-p-compose-svc.1
+usr/man/man1/jm-p-compose.1
+usr/man/man1/p-c.1
