@@ -42,6 +42,7 @@ install_mods:
 
 .PHONY: install
 install: $(i_deps)
+# FIXME: make install should not attempt to build if dependency is unsatisfied.
 
 # install completions
 $(bash_comp_dir)/jm: completion/jm.bash
