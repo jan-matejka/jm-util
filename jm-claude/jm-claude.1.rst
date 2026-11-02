@@ -25,12 +25,6 @@ If running inside a git repository:
 
 - HEAD must be on a branch (fails otherwise), and
 
-- the current branch is switched into the ``claude/`` namespace first,
-  unless it is already there: ``claude/<branch>`` is created fresh off it,
-  or an existing ``claude/<branch>`` is fast-forwarded onto it (failing if
-  that isn't a fast-forward) -- so the branch you keep upstreaming from is
-  never the one claude commits to directly, and
-
 - the current working directory is bind-mounted into /src (claude's working
   directory), and
 
@@ -279,11 +273,6 @@ tree.
 
 Known hazards
 -------------
-
-- Every invocation switches the host's checked-out branch to
-  ``claude/<branch>`` (creating it, or fast-forwarding an existing one --
-  failing if that isn't possible) before doing anything else, even without a
-  worktree, on whatever branch was checked out.
 
 - ``tool.jmutil.claude.podman_args`` (`FILES`_) is appended last, after
   every hardening flag jm-claude itself sets -- so a ``project.toml`` in a

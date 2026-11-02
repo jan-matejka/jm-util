@@ -64,7 +64,6 @@ docker-compose/parent-dir project guess, so no docker-compose lookup runs
 at all::
 
   $ jm claude
-  Switched to a new branch 'claude/master'
   */bin/podman (glob)
   run
   -it
@@ -109,7 +108,6 @@ worktree no compose.yaml::
   $ git worktree add -q ../wip
   $ cd ../wip
   $ jm claude
-  Switched to a new branch 'claude/wip'
   */bin/podman (glob)
   run
   -it
@@ -158,13 +156,13 @@ a cp -r bug that silently dropped every branch ref: git init already creates
 an empty refs/{heads,tags} skeleton, and `cp -r src dst` nests src *inside*
 an already-existing dst instead of merging into it)::
 
-  $ find $HOME/.local/share/jm-util/claude/gitdir -type f -path '*/wip/refs/heads/claude/wip'
-  */wip/refs/heads/claude/wip (glob)
+  $ find $HOME/.local/share/jm-util/claude/gitdir -type f -path '*/wip/refs/heads/wip'
+  */wip/refs/heads/wip (glob)
   $ find $HOME/.local/share/jm-util/claude/gitdir -type d -path '*/wip/refs/refs'
 
 git-local is seeded with the host's committer identity (so a commit made in
 the container doesn't fail with "Author identity unknown"), tracks the
-shared repo's claude/wip branch, and has a claude remote pointing at its
+shared repo's wip branch, and has a claude remote pointing at its
 container-side mount::
 
   $ local_gitdir=$(find $HOME/.local/share/jm-util/claude/gitdir -type d -name wip)
@@ -172,10 +170,10 @@ container-side mount::
   Foo
   $ git --git-dir=$local_gitdir config user.email
   foo@example.com
-  $ git --git-dir=$local_gitdir config branch.claude/wip.remote
+  $ git --git-dir=$local_gitdir config branch.wip.remote
   claude
-  $ git --git-dir=$local_gitdir config branch.claude/wip.merge
-  refs/heads/claude/wip
+  $ git --git-dir=$local_gitdir config branch.wip.merge
+  refs/heads/wip
   $ git --git-dir=$local_gitdir remote get-url claude
   /run/jm-claude/git-shared
 
@@ -616,41 +614,13 @@ command::
   ghcr.io/jan-matejka/claude:latest
   zsh
 
-claude/ namespace: HEAD must be on a branch::
+HEAD must be on a branch::
 
   $ git checkout -q --detach
   $ jm claude
   jm-claude_: fatal: HEAD is not a branch
   [1]
-  $ git checkout -q claude/wip
-
-claude/ namespace: an existing claude/<branch> is fast-forwarded onto the
-current branch instead of being recreated::
-
-  $ git checkout -q -b feature
-  $ git checkout -q -b claude/feature
-  $ git checkout -q feature
-  $ echo x > f; git add f; git commit -qam 'on feature'
-  $ jm claude >/dev/null 2>&1; true
-  $ git branch --show-current
-  claude/feature
-  $ [[ $(git rev-parse claude/feature) == $(git rev-parse feature) ]] && echo fast-forwarded
-  fast-forwarded
-
-claude/ namespace: a diverged claude/<branch> fails the switch instead of
-being overwritten::
-
-  $ git checkout -q -b diverge
-  $ git checkout -q -b claude/diverge
-  $ echo a > d1; git add d1; git commit -qam 'claude side'
-  $ git checkout -q diverge
-  $ echo b > d2; git add d2; git commit -qam 'diverge side'
-  $ jm claude >/dev/null 2>&1
-  [128]
-  $ git branch --show-current
-  claude/diverge
-  $ [[ $(git rev-parse claude/diverge) != $(git rev-parse diverge) ]] && echo not-merged
-  not-merged
+  $ git checkout -q wip
 
 primary::
 

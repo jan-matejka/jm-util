@@ -79,19 +79,6 @@ if $o_workdir; then
   # Determine branch
   branch=$(git branch --show-current)
   [[ -n $branch ]] || fatal "HEAD is not a branch"
-
-  # Work in the claude/ namespace, so the branch the user upstreams from
-  # is never the one claude commits to directly.
-  if [[ $branch != claude/* ]]; then
-    orig_branch=$branch
-    branch=claude/$branch
-    if git -C $root show-ref --verify --quiet refs/heads/$branch; then
-      git -C $root checkout $branch
-      git -C $root merge --ff-only $orig_branch
-    else
-      git -C $root checkout -b $branch
-    fi
-  fi
 else
   if [[ -n $o_instance ]]; then
     instance_name=i_${o_instance}

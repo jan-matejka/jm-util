@@ -21,11 +21,6 @@ TODO
   - Running multiple instances against the same worktree and branch is
     unsupported and uncoordinated.
 
-  - jm-claude now switches the current branch into the ``claude/`` namespace
-    automatically (creating ``claude/<branch>``, or fast-forwarding onto an
-    existing one), so integrating back into the original branch for
-    upstreaming is still a manual step.
-
 - The automatic branch tracking is a bit sus but unlikely a footgun. At worst
   you just push into a local repo. The hard reset is somewhat unsafe tho.
 
