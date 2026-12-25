@@ -1,0 +1,20 @@
+#!/usr/bin/env zsh
+
+SELF="${0##*/}"
+. jm_prelude
+set -e
+
+# gytr-<alias> symlinks to git-alias; exec the command it maps to
+declare -A amap=(
+  gytr-cl gytr-clone
+  gytr-l  gytr-log
+  gytr-ft gytr-feature
+  gytr-fx gytr-fix
+  gytr-rf gytr-refactor
+  gytr-td gytr-todo
+)
+
+cmd=${amap[$SELF]:-}
+[[ -n $cmd ]] || fatal "Unknown alias=${SELF}"
+
+exec $cmd "$@"

@@ -1,10 +1,17 @@
+usr/bin/git-alias
 usr/bin/gytr
+usr/bin/gytr-cl
 usr/bin/gytr-clone
 usr/bin/gytr-feature
+usr/bin/gytr-ft
 usr/bin/gytr-fix
+usr/bin/gytr-fx
+usr/bin/gytr-l
 usr/bin/gytr-log
 usr/bin/gytr-refactor
+usr/bin/gytr-rf
 usr/bin/gytr-rm
+usr/bin/gytr-td
 usr/bin/gytr-todo
 usr/man/man1/gytr-clone.1
 usr/share/zsh/vendor-completions/_gytr
