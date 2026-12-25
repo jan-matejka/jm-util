@@ -11,15 +11,15 @@ ones on PATH::
   > done
   $ export PATH=$PWD/bin:$PATH
 
-each gytr-<alias> is a symlink to git-alias::
+each gytr-<alias> is a symlink to gytr-alias::
 
   $ for a in cl l ft fx rf td; do readlink $PPATH/gytr-$a; done
-  git-alias
-  git-alias
-  git-alias
-  git-alias
-  git-alias
-  git-alias
+  gytr-alias
+  gytr-alias
+  gytr-alias
+  gytr-alias
+  gytr-alias
+  gytr-alias
 
 and execs the command it maps to, passing its arguments through::
 
@@ -41,8 +41,8 @@ gytr <alias> reaches the mapped command through the alias::
   $ gytr cl x
   gytr-clone [x]
 
-git-alias rejects a name it has no mapping for::
+gytr-alias rejects a name it has no mapping for::
 
-  $ git-alias x
-  git-alias: fatal: Unknown alias=git-alias
+  $ gytr-alias x
+  gytr-alias: fatal: Unknown alias=gytr-alias
   [1]

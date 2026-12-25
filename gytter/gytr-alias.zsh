@@ -4,7 +4,7 @@ SELF="${0##*/}"
 . jm_prelude
 set -e
 
-# gytr-<alias> symlinks to git-alias; exec the command it maps to
+# gytr-<alias> symlinks to gytr-alias; exec the command it maps to
 declare -A amap=(
   gytr-cl gytr-clone
   gytr-l  gytr-log
