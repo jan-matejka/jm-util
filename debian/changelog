@@ -1,3 +1,11 @@
+jm-util (0.5.1-1) unstable; urgency=medium
+
+  [ Jan Matějka ]
+  * ft:gytter: subcommands are canonically in long-form with short forms as aliases
+  * ft:gytter/gytr-log: default branch fallback between main/master
+
+ -- Jan Matejka <jmatejka01@gmail.com>  Fri, 25 Dec 2026 10:59:32 +0100
+
 jm-util (0.5.0-1) unstable; urgency=medium
 
   [ Jan Matějka ]
