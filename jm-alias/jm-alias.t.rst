@@ -23,15 +23,14 @@ test not found::
   $ export TMPUSRBIN=$TMPDIR/usr-bin; mkdir $TMPUSRBIN
   $ ls /usr/bin | xargs -P $(nproc) -I% ln -snf /usr/bin/% $TMPUSRBIN/%
   $ rm $TMPUSRBIN/podman
-  $ ln -snf `which jm-exec` $TMPBINDIR/jm-container-env-setup
-  $ PATH="$TMPBINDIR:$PPATH:$TMPUSRBIN" pc
-  /tmp/dramtests.*/jm-container-env-setup:3: command not found: podman (re)
+  $ PATH="$TMPBINDIR:$PPATH:$TMPUSRBIN" pc version
+  /*/../build/bin/jm-p-compose:9: command not found: podman (glob)
   [127]
 
 test ok::
 
   $ ln -snf /bin/true $TMPBINDIR/podman
-  $ pc
+  $ pc version >/dev/null
 
 test additional argv::
 
