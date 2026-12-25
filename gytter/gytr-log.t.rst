@@ -70,6 +70,36 @@ point (default~1..)::
   .*another~1.*master.*merge feature.* (re)
   .*another~1\^2.*feature.*feature commit.* (re)
 
+gytr-log warns when init.defaultBranch does not exist, and overrides it with
+its contravariant (main <-> master) when that exists::
+
+  $ git init -q -b master fallback && cd fallback
+  $ git config --local user.name "John"
+  $ git config --local user.email "john@example.com"
+  $ git commit -q --allow-empty -m "commit 1"
+  $ git commit -q --allow-empty -m "commit 2"
+  $ git checkout -qb topic
+  $ git commit -q --allow-empty -m "topic commit"
+  $ git config --local init.defaultBranch main
+  $ gytr-log
+  gytr-log: warning: init.defaultBranch=main does not exist
+  gytr-log: warning: overriding init.defaultBranch to its contravariant=master
+  .*topic.*topic commit.* (re)
+  .*topic~1.*master.*commit 2.* (re)
+
+It only warns when the contravariant does not exist either::
+
+  $ git branch -qm master trunk
+  $ gytr-log --all >/dev/null
+  gytr-log: warning: init.defaultBranch=main does not exist
+
+or when init.defaultBranch has no contravariant::
+
+  $ git config --local init.defaultBranch other
+  $ gytr-log --all >/dev/null
+  gytr-log: warning: init.defaultBranch=other does not exist
+  $ cd ..
+
 gytr l is an alias for gytr-log::
 
   $ mkdir fake

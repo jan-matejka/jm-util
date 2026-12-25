@@ -14,8 +14,21 @@ has_opt -G && args+=( -G ${paargs[-G]} --no-graph )
 # -h is extra option; not in vanilla git
 has_opt -h && args+=( --pretty=format:"%H" --no-graph )
 
+function branch_exists {
+  git show-ref --verify --quiet "refs/heads/$1"
+}
+
 cur=$(git branch --show-current)
 def=$(git config get --default main init.defaultBranch )
+declare -A contra_def=( master main main master )
+if ! branch_exists $def; then
+  warning "init.defaultBranch=$def does not exist"
+  if (( ${+contra_def[$def]} )) && branch_exists ${contra_def[$def]}; then
+    def=${contra_def[$def]}
+    warning "overriding init.defaultBranch to its contravariant=${def}"
+  fi
+fi
+
 ref="refs/heads/$cur"
 # cases:
 # --grep <s>
