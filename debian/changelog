@@ -1,3 +1,48 @@
+jm-util (0.5.0-1) unstable; urgency=medium
+
+  [ Jan Matějka ]
+  * ft:git-cif: add lcpp trimming options
+  * ft:git-cif: add scope-rewrite rules
+  * fx:git-cif: a number of fixes addressing inconsistencies between -d and non -d mode
+  * ft:.github: add concurrency guard
+  * ft: add module README's
+  * ft:jm-claude
+  * ft:git-suite
+  * ft:jm-alias: add x=xargs
+  * rf:core: splits commons
+  * ft:core: add has_opt to prelude
+  * ft:git-cif!:
+  * fx:git-suite: make check
+  * ft: simplify build
+  * ft:git-suite/git-l: print name-rev instead of hash
+  * ft:git-suite/git-l: add the tip
+  * ft:git-suite/git-l: limit the commit amount based on terminal size
+  * fx:jm-alias: ls aliases use --color=auto
+  * ft:#build: add man 7 support
+  * ft:toml: add
+  * ft:jm-claude: --account default to toml
+  * rf:jm-claude: has_opt
+  * ft:jm-claude: any topology
+  * ft:git-suite/git-l: main branch limit
+  * ft:git-suite/git-cl: add
+  * ft:git-cif/git-cif-todo.7: add
+  * ft:git-cif: add -u option
+  * ft:git-cif/git-cif: add -h option
+  * rf:git-cif#test: split
+  * rf:git-cif: toml
+  * fx:jm-claude: -i - read account from toml only under $o_workdir
+  * fx:jm-claude: LOCAL_DIR needs to be keyed by COMMON_DIR as well
+  * ft:jm-claude: account scoping
+  * fx:jm-claude: typo
+  * fx:core/jm-tmux-dmenu: _ is valid tmux session character
+  * ft: Introduce komitr, gyttr, and split debian packaging
+  * ft(jm-p): assorted podman and podman-compose aliases
+  * core/jm-container-env-setup: / is not a valid TAG character
+  * ft:jm-claude: rework
+  * fx:jm-alias#test: test update
+
+ -- Jan Matejka <jmatejka01@gmail.com>  Fri, 25 Dec 2026 06:13:25 +0100
+
 jm-util (0.4.0-1) unstable; urgency=medium
 
   [ Jan Matějka ]
