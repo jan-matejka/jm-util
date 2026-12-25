@@ -23,14 +23,20 @@ and git discovery.
 
 If running inside a git repository:
 
+- HEAD must be on a branch (fails otherwise), and
+
 - the current working directory is bind-mounted into /src (claude's working
   directory), and
 
-- claude's repository is added as a ``claude-<work-tree-name>`` git-remote in
-  the host repository, and
+- one shared bare repository per repository (not per work tree) is added as
+  a ``claude`` git-remote in the host repository, and
 
-- the current branch is set up to track claude's branch, unless in a
-  git-worktree whose name does not match the current branch.
+- the current branch is set up to track it, and
+
+- claude's own git-dir also has a ``claude`` remote, pointing at the same
+  shared repository from inside the container, and tracks its branch there
+  too -- so a plain ``git push``/``git pull`` works from either side without
+  naming the remote.
 
 ``<work-tree-name>`` = the git-worktree name, if currently in one.
 ``<work-tree-name>`` = basename <work-tree-root>, otherwise.
@@ -61,6 +67,28 @@ OPTIONS
 
 -e --exec
   Exec run zsh inside the running container instance.
+
+-w --isolated-workdir
+  Only valid in git-context (workdir) mode (i.e. without ``-p``/``-i``).
+
+  ``/src`` is backed by a container-owned checkout of the current branch
+  tip instead of the host's live work tree -- no bind mount of the host
+  work tree at all. Persists across runs, keyed the same as the
+  per-worktree container-local git-dir.
+
+  Only committed content is ever checked out into it; uncommitted host
+  changes are never visible inside the container.
+
+  A ``git push`` (by claude, the host, or a user ``-e``'d in) still live-
+  syncs it via the shared repository's ``post-receive`` hook -- see
+  `SAFETY`_ -- but that reset now lands on the isolated checkout, never on
+  the host's own work tree. This sidesteps the two host-facing hazards of
+  the default work-tree-sharing mode: the host is free to edit or switch
+  branches while claude runs, and a push can never discard host-side
+  uncommitted work.
+
+  Getting claude's work back onto the host is a plain ``git pull`` from
+  the ``claude`` remote, same as the default mode.
 
 <args>
   Passed to podman-run <image> <args...> so you can run e.g. ``jm claude zsh``.
@@ -93,11 +121,20 @@ Standard operation
     directory manually before git-pull, otherwise git-pull refuses to operate.
 
   - When you make changes on the host, the working directory contents are
-    transparently visible to claude but not the commits you make. Claude needs
-    to explicitly pull them.
+    transparently visible to claude, but a *commit* is not, until it is
+    *pushed* to the ``claude`` remote (by you, or by claude, or by a user
+    ``jm claude -e``'d into the running container). Once pushed, it is
+    applied live: the shared repository's ``post-receive`` hook resets the
+    owning work tree straight to what was just pushed, so claude sees it
+    immediately without restarting.
 
-    This will likely cause issues for claude when you restart it without
-    continuing the previous session.
+    A push landing while claude has uncommitted work in progress in that
+    work tree will discard it -- ``reset --hard`` does not stash first.
+
+  - See ``jm-claude-design(7)`` for the shared-repository/live-sync
+    mechanism in detail.
+
+  - Requires relative .git link files. (>=git-2.48).
 
 ENVIRONMENT
 ===========
@@ -183,6 +220,16 @@ jm-claude reads the following keys from ``project.toml`` or
 tool.jmutil.claude.account
   see -a `OPTIONS`_.
 
+tool.jmutil.claude.podman_args
+  Array of extra ``podman run`` arguments, e.g.::
+
+    [tool.jmutil.claude]
+    podman_args = ["--memory=4g", "-v", "/extra/host:/extra/container"]
+
+  Appended after every flag jm-claude sets itself, right before the image
+  name -- so an entry here can override anything jm-claude sets, hardening
+  included (`Known hazards`_).
+
 The key's value is read from whichever file has it first.
 
 SAFETY
@@ -217,7 +264,9 @@ Constraints
 Claude has RW access to the working directory (FIXME: this is a footgun and
 shall not be the default).
 
-Claude has RW access to a git-dir on the host.
+Claude has RW access to its own git-dir on the host, and to a shared bare
+repository (also on the host) that every work tree of the same repository
+pushes to and is live-synced from.
 
 Claude has RO access only to the git-dir backing the working directory's work
 tree.
@@ -225,12 +274,33 @@ tree.
 Known hazards
 -------------
 
+- ``tool.jmutil.claude.podman_args`` (`FILES`_) is appended last, after
+  every hardening flag jm-claude itself sets -- so a ``project.toml`` in a
+  repository you don't fully trust can silently disable the sandboxing
+  (``--read-only``, ``--cap-drop=ALL``, extra mounts, etc.) for anyone who
+  runs jm-claude there.
+
 - It is not safe for the user to modify the working directory on the host
   (including switching branches) while claude is actively working on it.
+  Does not apply under ``-w``/``--isolated-workdir`` (`OPTIONS`_): there,
+  the host's own work tree is never touched.
+
+- A push to the shared repository's branch (by anyone: the host, another
+  exec'd shell, claude itself) hard-resets the owning work tree to it. Any
+  uncommitted work sitting there at that moment is discarded, not stashed.
+  Under ``-w``/``--isolated-workdir``, the work tree being reset is the
+  isolated checkout, not the host's -- so this can no longer discard
+  anything on the host.
 
 - Claude has access to the network, including private networks.
 
 - The volume shadowing in security sensitive contexts is sus.
+
+Known limitations
+-----------------
+
+- Running two jm-claude instances against the same worktree and branch is
+  unsupported and uncoordinated (``jm-claude-todo(7)``).
 
 Container hardening
 -------------------
@@ -243,6 +313,11 @@ Techniques applied:
   - ``--cap-drop=ALL``
   - ``--security-opt=no-new-privileges``
 
+``--init`` is also set, though it isn't a hardening measure: claude runs as
+PID 1 in the container and never reaps children, so without it any orphaned
+subprocess (a git hook's, or otherwise) sits as a zombie for the container's
+whole lifetime.
+
 Would you like to know more?
 ----------------------------
 
@@ -253,7 +328,7 @@ Would you like to know more?
 DEPENDENCIES
 ============
 
-- docker-compose and podman on the host.
+- podman on the host.
 
 - Activated user socket for podman:
 
@@ -263,8 +338,6 @@ DEPENDENCIES
   ${XDG_CONFIG_HOME}/containers/containers.conf to take effect.
 
 - If you want claude to build and run containers:
-
-  - WIP: Doesn't work right yet.
 
   - You have to set following variables for jm-claude:
 
@@ -276,20 +349,18 @@ DEPENDENCIES
     i.e. jm-claude can not create, manage, or isolate the VM for you. Its just
     using it.
 
-
   - The isolated VM should have
 
     - podman and docker-compose.
 
     - The same user and user's home as in the claude container for volumes to
-      (somewhat) work.
+      (somewhat) work (TBD: unclear yet if same user is needed. The paths are
+      not aligned yet anyway so rel path volumes dont work anyway but claude
+      can just rsync his tree over there and run podman-compose over there).
 
     - Enabled the user's podman.socket and `# loginctl enable-linger <user>`.
 
     - An authorized_keys entry for the JM_CLAUDE_CONTAINER_SSHKEY.
-      The entry can have options:
-      ``restrict,port-forwarding,command="/bin/false"`` for _some_ additional
-      safety. It does nothing for security tho.
 
     - If using libvirt:
 

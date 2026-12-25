@@ -21,6 +21,7 @@ instance-keyed container)::
   run
   -it
   --rm
+  --init
   --name
   jm_claude_i_myinstance
   --userns=keep-id:uid=1000,gid=1000
@@ -57,16 +58,19 @@ setup git::
   $ export GIT_AUTHOR_DATE='1970-01-01T00:00:00'
   $ touch a; git add a; git commit -qam 'init'
 
-default topology (no worktree)::
+default topology (no worktree). instance_name/instance_fs are keyed on
+common_dir/worktree_name (jm-claude-design(7), Instance keying), not on a
+docker-compose/parent-dir project guess, so no docker-compose lookup runs
+at all::
 
   $ jm claude
-  no configuration file provided: not found
   */bin/podman (glob)
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_work_master
+  jm_claude_p_*_master (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -78,6 +82,8 @@ default topology (no worktree)::
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
   -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
+  -v
   */gitdir/*/master:/src/.git (glob)
   -v
   */gitdir/*/master.alternates:/src/.git/objects/info/alternates:ro (glob)
@@ -88,7 +94,7 @@ default topology (no worktree)::
   -v
   */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/work/master:/home/user/.local/share/claude (glob)
+  */home/p/*/master:/home/user/.local/share/claude (glob)
   -v
   */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -102,13 +108,13 @@ worktree no compose.yaml::
   $ git worktree add -q ../wip
   $ cd ../wip
   $ jm claude
-  no configuration file provided: not found
   */bin/podman (glob)
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_work_wip
+  jm_claude_p_*_wip (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -119,6 +125,8 @@ worktree no compose.yaml::
   ./:/src
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
   -v
   */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
   -v
@@ -134,7 +142,7 @@ worktree no compose.yaml::
   -v
   */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/work/wip:/home/user/.local/share/claude (glob)
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
   -v
   */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -152,8 +160,101 @@ an already-existing dst instead of merging into it)::
   */wip/refs/heads/wip (glob)
   $ find $HOME/.local/share/jm-util/claude/gitdir -type d -path '*/wip/refs/refs'
 
+git-local is seeded with the host's committer identity (so a commit made in
+the container doesn't fail with "Author identity unknown"), tracks the
+shared repo's wip branch, and has a claude remote pointing at its
+container-side mount::
 
-worktree with compose.yaml::
+  $ local_gitdir=$(find $HOME/.local/share/jm-util/claude/gitdir -type d -name wip)
+  $ git --git-dir=$local_gitdir config user.name
+  Foo
+  $ git --git-dir=$local_gitdir config user.email
+  foo@example.com
+  $ git --git-dir=$local_gitdir config branch.wip.remote
+  claude
+  $ git --git-dir=$local_gitdir config branch.wip.merge
+  refs/heads/wip
+  $ git --git-dir=$local_gitdir remote get-url claude
+  /run/jm-claude/git-shared
+
+there is one shared bare repo per common_dir (not per worktree), with an
+executable post-receive hook installed::
+
+  $ shared_gitdir=$(find $HOME/.local/share/jm-util/claude/gitdir -type d -name shared)
+  $ git --git-dir=$shared_gitdir rev-parse --is-bare-repository
+  true
+  $ test -x $shared_gitdir/hooks/post-receive && echo yes
+  yes
+
+-w/--isolated-workdir backs /src with a container-owned checkout instead
+of bind-mounting the host work tree, and never uses the gitlink-shadow
+form since it never has a pre-existing .git of its own::
+
+  $ echo dirty > untracked-w
+  $ jm claude -w
+  */bin/podman (glob)
+  run
+  -it
+  --rm
+  --init
+  --name
+  jm_claude_p_*_wip (glob)
+  --userns=keep-id:uid=1000,gid=1000
+  --cap-drop=ALL
+  --security-opt=no-new-privileges
+  --read-only
+  -e
+  DISABLE_DOCTOR_COMMAND=1
+  -v
+  */src/*/wip:/src (glob)
+  -v
+  */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
+  -v
+  */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
+  -v
+  */gitdir/*/wip:/src/.git (glob)
+  -v
+  */gitdir/*/wip.alternates:/src/.git/objects/info/alternates:ro (glob)
+  -v
+  jm-claude-local-a-default:/home/user/.local
+  -v
+  jm-claude-config-a-default:/home/user/.config
+  -v
+  */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
+  -v
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
+  -v
+  */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
+  -v
+  */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
+  -v
+  */primary/default/.credentials.json:/home/user/.local/share/claude/.credentials.json (glob)
+  ghcr.io/jan-matejka/claude:latest
+  $ rm -f untracked-w
+
+the isolated checkout holds the committed content but not the host's
+untracked work -- only committed state ever crosses the isolation
+boundary::
+
+  $ isolated_src=$(find $HOME/.local/share/jm-util/claude/src -type d -name wip)
+  $ test -f $isolated_src/a && echo committed-file-present
+  committed-file-present
+  $ test -f $isolated_src/untracked-w && echo dirty-file-present || echo dirty-file-absent
+  dirty-file-absent
+
+-w requires git-context mode: it's rejected together with -i/-p::
+
+  $ jm claude -w -i foo
+  jm-claude_: fatal: -w/--isolated-workdir requires git-context (workdir) mode: drop -p/-i
+  [1]
+
+
+compose.yaml no longer affects instance naming -- the docker-compose/jq
+project-name lookup was removed; instance_name/instance_fs are keyed on
+common_dir/worktree_name only (jm-claude-design(7), Instance keying), same
+name as the compose.yaml-less run above::
 
   $ echo 'name: foo' >compose.yaml
   $ jm claude
@@ -161,8 +262,9 @@ worktree with compose.yaml::
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_foo_wip
+  jm_claude_p_*_wip (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -173,6 +275,8 @@ worktree with compose.yaml::
   ./:/src
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
   -v
   */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
   -v
@@ -188,7 +292,7 @@ worktree with compose.yaml::
   -v
   */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/foo/wip:/home/user/.local/share/claude (glob)
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
   -v
   */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -206,8 +310,9 @@ account is read from project.toml's tool.jmutil.claude.account by default::
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_foo_wip
+  jm_claude_p_*_wip (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -218,6 +323,8 @@ account is read from project.toml's tool.jmutil.claude.account by default::
   ./:/src
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
   -v
   */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
   -v
@@ -233,7 +340,7 @@ account is read from project.toml's tool.jmutil.claude.account by default::
   -v
   */.config/jm-util/claude/conf/account/cfgacct:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/foo/wip:/home/user/.local/share/claude (glob)
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
   -v
   */primary/cfgacct/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -249,8 +356,9 @@ an explicit -a/--account wins over project.toml's configured account::
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_foo_wip
+  jm_claude_p_*_wip (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -261,6 +369,8 @@ an explicit -a/--account wins over project.toml's configured account::
   ./:/src
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
   -v
   */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
   -v
@@ -276,7 +386,7 @@ an explicit -a/--account wins over project.toml's configured account::
   -v
   */.config/jm-util/claude/conf/account/explicit:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/foo/wip:/home/user/.local/share/claude (glob)
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
   -v
   */primary/explicit/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -286,18 +396,18 @@ an explicit -a/--account wins over project.toml's configured account::
   ghcr.io/jan-matejka/claude:latest
   $ rm -f project.toml
 
-worktree with a VM::
+extra podman-run args come from project.toml's tool.jmutil.claude.podman_args,
+appended right before the image, after every automatic flag::
 
-  $ export JM_CLAUDE_CONTAINER_HOST=foo.example.com
-  $ export JM_CLAUDE_CONTAINER_SSHKEY=$TMPDIR/key
-  $ export JM_CLAUDE_CONFIG_KNOWN_HOSTS=$TMPDIR/hosts
+  $ printf '[tool.jmutil.claude]\npodman_args = ["--memory=4g", "-v", "/extra/host:/extra/container"]\n' > project.toml
   $ jm claude
   */bin/podman (glob)
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_foo_wip
+  jm_claude_p_*_wip (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -308,6 +418,8 @@ worktree with a VM::
   ./:/src
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
   -v
   */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
   -v
@@ -323,7 +435,106 @@ worktree with a VM::
   -v
   */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/foo/wip:/home/user/.local/share/claude (glob)
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
+  -v
+  */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
+  -v
+  */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
+  -v
+  */primary/default/.credentials.json:/home/user/.local/share/claude/.credentials.json (glob)
+  --memory=4g
+  -v
+  /extra/host:/extra/container
+  ghcr.io/jan-matejka/claude:latest
+  $ rm -f project.toml
+
+no podman_args key means no extra args::
+
+  $ jm claude
+  */bin/podman (glob)
+  run
+  -it
+  --rm
+  --init
+  --name
+  jm_claude_p_*_wip (glob)
+  --userns=keep-id:uid=1000,gid=1000
+  --cap-drop=ALL
+  --security-opt=no-new-privileges
+  --read-only
+  -e
+  DISABLE_DOCTOR_COMMAND=1
+  -v
+  ./:/src
+  -v
+  */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
+  -v
+  */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
+  -v
+  */gitdir/*/wip:/run/jm-claude/git-local (glob)
+  -v
+  */gitdir/*/wip.gitlink:/src/.git:ro (glob)
+  -v
+  */gitdir/*/wip.alternates:/run/jm-claude/git-local/objects/info/alternates:ro (glob)
+  -v
+  jm-claude-local-a-default:/home/user/.local
+  -v
+  jm-claude-config-a-default:/home/user/.config
+  -v
+  */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
+  -v
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
+  -v
+  */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
+  -v
+  */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
+  -v
+  */primary/default/.credentials.json:/home/user/.local/share/claude/.credentials.json (glob)
+  ghcr.io/jan-matejka/claude:latest
+
+worktree with a VM::
+
+  $ export JM_CLAUDE_CONTAINER_HOST=foo.example.com
+  $ export JM_CLAUDE_CONTAINER_SSHKEY=$TMPDIR/key
+  $ export JM_CLAUDE_CONFIG_KNOWN_HOSTS=$TMPDIR/hosts
+  $ jm claude
+  */bin/podman (glob)
+  run
+  -it
+  --rm
+  --init
+  --name
+  jm_claude_p_*_wip (glob)
+  --userns=keep-id:uid=1000,gid=1000
+  --cap-drop=ALL
+  --security-opt=no-new-privileges
+  --read-only
+  -e
+  DISABLE_DOCTOR_COMMAND=1
+  -v
+  ./:/src
+  -v
+  */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
+  -v
+  */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
+  -v
+  */gitdir/*/wip:/run/jm-claude/git-local (glob)
+  -v
+  */gitdir/*/wip.gitlink:/src/.git:ro (glob)
+  -v
+  */gitdir/*/wip.alternates:/run/jm-claude/git-local/objects/info/alternates:ro (glob)
+  -v
+  jm-claude-local-a-default:/home/user/.local
+  -v
+  jm-claude-config-a-default:/home/user/.config
+  -v
+  */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
+  -v
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
   -v
   */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -344,7 +555,8 @@ chmod::
 
   $ stat -c '%a %A' $HOME/.config/jm-util/claude/conf/account/default
   750 drwxr-x---
-  $ stat -c '%a %A' $HOME/.local/share/jm-util/claude/home/p/foo/wip
+  $ instance_home=$(find $HOME/.local/share/jm-util/claude/home/p -type d -name wip)
+  $ stat -c '%a %A' $instance_home
   750 drwxr-x---
 
 command::
@@ -354,8 +566,9 @@ command::
   run
   -it
   --rm
+  --init
   --name
-  jm_claude_p_foo_wip
+  jm_claude_p_*_wip (glob)
   --userns=keep-id:uid=1000,gid=1000
   --cap-drop=ALL
   --security-opt=no-new-privileges
@@ -366,6 +579,8 @@ command::
   ./:/src
   -v
   */master/.git:/run/jm-claude/git-common-ro:ro (glob)
+  -v
+  */gitdir/*/shared:/run/jm-claude/git-shared (glob)
   -v
   */master/.git/worktrees/wip:/run/jm-claude/git-work-ro:ro (glob)
   -v
@@ -381,7 +596,7 @@ command::
   -v
   */.config/jm-util/claude/conf/account/default:/home/user/.config/claude (glob)
   -v
-  */.local/share/jm-util/claude/home/p/foo/wip:/home/user/.local/share/claude (glob)
+  */home/p/*/wip:/home/user/.local/share/claude (glob)
   -v
   */primary/default/settings.json:/home/user/.local/share/claude/settings.json (glob)
   -v
@@ -399,6 +614,14 @@ command::
   ghcr.io/jan-matejka/claude:latest
   zsh
 
+HEAD must be on a branch::
+
+  $ git checkout -q --detach
+  $ jm claude
+  jm-claude_: fatal: HEAD is not a branch
+  [1]
+  $ git checkout -q wip
+
 primary::
 
   $ jm claude -p
@@ -406,6 +629,7 @@ primary::
   run
   -it
   --rm
+  --init
   --name
   jm_claude_primary
   --userns=keep-id:uid=1000,gid=1000
@@ -441,6 +665,7 @@ distinct accounts use distinct config dirs::
   run
   -it
   --rm
+  --init
   --name
   jm_claude_primary
   --userns=keep-id:uid=1000,gid=1000
@@ -474,6 +699,7 @@ distinct accounts use distinct config dirs::
   run
   -it
   --rm
+  --init
   --name
   jm_claude_primary
   --userns=keep-id:uid=1000,gid=1000
