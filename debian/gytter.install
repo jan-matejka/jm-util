@@ -14,5 +14,6 @@ usr/bin/gytr-rm
 usr/bin/gytr-td
 usr/bin/gytr-todo
 usr/man/man1/gytr-alias.1
+usr/man/man1/gytr-cl.1
 usr/man/man1/gytr-clone.1
 usr/share/zsh/vendor-completions/_gytr
