@@ -14,7 +14,7 @@ SYNOPSIS
 
 gytr-clone <url> [<dir>]
 
-gytr cl <url> [<dir>]
+Alias: ``gytr cl``
 
 DESCRIPTION
 ===========

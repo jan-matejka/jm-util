@@ -16,4 +16,14 @@ usr/bin/gytr-todo
 usr/man/man1/gytr-alias.1
 usr/man/man1/gytr-cl.1
 usr/man/man1/gytr-clone.1
+usr/man/man1/gytr-feature.1
+usr/man/man1/gytr-fix.1
+usr/man/man1/gytr-ft.1
+usr/man/man1/gytr-fx.1
+usr/man/man1/gytr-l.1
+usr/man/man1/gytr-log.1
+usr/man/man1/gytr-refactor.1
+usr/man/man1/gytr-rf.1
+usr/man/man1/gytr-td.1
+usr/man/man1/gytr-todo.1
 usr/share/zsh/vendor-completions/_gytr
