@@ -41,8 +41,20 @@ gytr <alias> reaches the mapped command through the alias::
   $ gytr cl x
   gytr-clone [x]
 
+gytr-alias called directly shows its man page and fails::
+
+  $ cat >bin/man <<'EOF'
+  > #!/bin/sh
+  > printf 'man'; printf ' [%s]' "$@"; echo
+  > EOF
+  $ chmod +x bin/man
+  $ gytr-alias x
+  man [gytr-alias]
+  [1]
+
 gytr-alias rejects a name it has no mapping for::
 
-  $ gytr-alias x
-  gytr-alias: fatal: Unknown alias=gytr-alias
+  $ ln -s $PPATH/gytr-alias bin/gytr-nope
+  $ gytr-nope x
+  gytr-nope: fatal: Unknown alias=gytr-nope
   [1]

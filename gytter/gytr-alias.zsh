@@ -14,6 +14,11 @@ declare -A amap=(
   gytr-td gytr-todo
 )
 
+if [[ $SELF == gytr-alias ]]; then
+  man $SELF || :
+  exit 1
+fi
+
 cmd=${amap[$SELF]:-}
 [[ -n $cmd ]] || fatal "Unknown alias=${SELF}"
 
