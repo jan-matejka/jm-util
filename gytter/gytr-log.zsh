@@ -19,7 +19,9 @@ function branch_exists {
 }
 
 cur=$(git branch --show-current)
-def=$(git config get --default main init.defaultBranch )
+def=$(git config get --default '' init.defaultBranch)
+[[ -n $def ]] || def=$(git var GIT_DEFAULT_BRANCH)
+[[ -n $def ]] || def=master
 declare -A contra_def=( master main main master )
 if ! branch_exists $def; then
   warning "init.defaultBranch=$def does not exist"

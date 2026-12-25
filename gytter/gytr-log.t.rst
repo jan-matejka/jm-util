@@ -100,6 +100,21 @@ or when init.defaultBranch has no contravariant::
   gytr-log: warning: init.defaultBranch=other does not exist
   $ cd ..
 
+With init.defaultBranch unset, it falls back to git's own default (git var
+GIT_DEFAULT_BRANCH), the branch git init creates::
+
+  $ git init -q builtin && cd builtin
+  $ git config --local user.name "John"
+  $ git config --local user.email "john@example.com"
+  $ git commit -q --allow-empty -m "commit 1"
+  $ git commit -q --allow-empty -m "commit 2"
+  $ git checkout -qb topic
+  $ git commit -q --allow-empty -m "topic commit"
+  $ gytr-log
+  .*topic.*topic commit.* (re)
+  .*topic~1.*commit 2.* (re)
+  $ cd ..
+
 gytr l is an alias for gytr-log::
 
   $ mkdir fake
