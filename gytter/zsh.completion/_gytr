@@ -10,12 +10,12 @@
 # subcommands, added through _git_commands' own documented
 # user-commands extension point (see _git's top-of-file comment).
 zstyle ':completion:*:*:gytr:*' user-commands \
-  cl:'clone into $GIT_ORG_HOME, keyed by org/repo/branch' \
-  l:'pretty git log bounded to init.defaultBranch, -S/-G/-h shortcuts' \
+  clone:'clone into $GIT_ORG_HOME, keyed by org/repo/branch' \
+  log:'pretty git log bounded to init.defaultBranch, -S/-G/-h shortcuts' \
   rm:'git rm' \
-  ft:'komitr -t ft (commit with a ft: prefix)' \
-  fx:'komitr -t fx (commit with a fx: prefix)' \
-  rf:'komitr -t rf (commit with a rf: prefix)' \
-  td:'komitr -t td (commit with a td: prefix)'
+  feature:'komitr -t ft (commit with a ft: prefix)' \
+  fix:'komitr -t fx (commit with a fx: prefix)' \
+  refactor:'komitr -t rf (commit with a rf: prefix)' \
+  todo:'komitr -t td (commit with a td: prefix)'
 
 _dispatch gytr git

@@ -1,5 +1,5 @@
-gytr-cl
-#######
+gytr-clone
+##########
 
 Clone Into An Org/Repo Layout
 -----------------------------
@@ -12,7 +12,7 @@ Clone Into An Org/Repo Layout
 SYNOPSIS
 ========
 
-gytr-cl <url> [<dir>]
+gytr-clone <url> [<dir>]
 
 DESCRIPTION
 ===========
