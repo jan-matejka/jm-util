@@ -2,11 +2,15 @@
    GIT_SSH_COMMAND, running the "remote" git-upload-pack locally instead
    of over the network.
 
+isolate from the user's and system git config::
+
+  $ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+
 set up a fake ssh "remote" -- a bare repo one level under a fake home
 directory, reachable via SCP-like host:org/repo.git syntax::
 
   $ mkdir -p remote-home/myorg
-  $ git init -q --bare remote-home/myorg/myrepo.git
+  $ git init -q --bare -b master remote-home/myorg/myrepo.git
   $ git clone -q remote-home/myorg/myrepo.git work
   warning: You appear to have cloned an empty repository.
   $ cd work
@@ -15,7 +19,7 @@ directory, reachable via SCP-like host:org/repo.git syntax::
   $ touch a
   $ git add a
   $ git commit -qam c1
-  $ git push -q origin master
+  $ git push -q origin HEAD:master
   $ cd ..
   $ cat > fake-ssh.sh <<'EOF'
   > #!/bin/sh

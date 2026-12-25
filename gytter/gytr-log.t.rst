@@ -5,10 +5,15 @@
    not care about exact codes/positions -- only that the meaningful text
    is present -- so they stay correct either way.
 
+isolate from the user's and system git config::
+
+  $ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+
 gytr-log shows each commit's position relative to the current branch, using
 git's own rev-spec notation::
 
-  $ git init -q ./
+  $ git init -q -b master ./
+  $ git config --local init.defaultBranch master
   $ git config --local user.name "John"
   $ git config --local user.email "john@example.com"
   $ touch a && git add a && git commit -qam "commit 1"
@@ -45,7 +50,6 @@ branch^2-style label instead of a blank or fabricated one::
 With no args, gytr-log shows the full log when the current branch is the
 repo's default branch::
 
-  $ git config --local init.defaultBranch master
   $ gytr-log
   .*master.*merge feature.* (re)
   .* (re)
