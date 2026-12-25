@@ -45,6 +45,8 @@ _{0}
     }
 };
 
+// Hardcoded for simplicity but there may be a case for having a general alias
+// mechanism. See gytter/gytr-alias.zsh
 const vector<AliasDef> v_aliases {
   AliasDef{"b", "buildah", {}},
   AliasDef{"g", "git", {}},

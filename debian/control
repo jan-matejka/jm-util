@@ -76,4 +76,4 @@ Package: gytter
 Architecture: all
 Depends: ${misc:Depends}, zsh, jm-util-core (>= ${source:Version})
 Description: jm-util git helpers
- gytr-cl, gytr-l - assorted git helpers.
+ gytr-clone, gytr-log - assorted git helpers.
