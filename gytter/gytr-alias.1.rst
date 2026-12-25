@@ -34,7 +34,10 @@ Called directly as ``gytr-alias``, it shows this manual page.
 EXIT STATUS
 ===========
 
-1 when called directly, or through a name it has no mapping for.
+1 when called directly.
+
+2 when called through a name it has no mapping for.
+
 Otherwise, the exit status of the mapped command.
 
 .. include:: ../core/common-foot.rst

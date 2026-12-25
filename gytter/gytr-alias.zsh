@@ -20,6 +20,9 @@ if [[ $SELF == gytr-alias ]]; then
 fi
 
 cmd=${amap[$SELF]:-}
-[[ -n $cmd ]] || fatal "Unknown alias=${SELF}"
+if [[ -z $cmd ]]; then
+  f-msg "Unknown alias=${SELF}"
+  exit 2
+fi
 
 exec $cmd "$@"

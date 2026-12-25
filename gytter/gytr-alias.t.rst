@@ -57,4 +57,4 @@ gytr-alias rejects a name it has no mapping for::
   $ ln -s $PPATH/gytr-alias bin/gytr-nope
   $ gytr-nope x
   gytr-nope: fatal: Unknown alias=gytr-nope
-  [1]
+  [2]
