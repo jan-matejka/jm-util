@@ -65,3 +65,14 @@ point (default~1..)::
   .*another.*another commit.* (re)
   .*another~1.*master.*merge feature.* (re)
   .*another~1\^2.*feature.*feature commit.* (re)
+
+gytr l is an alias for gytr-log::
+
+  $ mkdir fake
+  $ cat >fake/gytr-log <<'EOF'
+  > #!/bin/sh
+  > printf 'gytr-log'; printf ' [%s]' "$@"; echo
+  > EOF
+  $ chmod +x fake/gytr-log
+  $ PATH=$PWD/fake:$PATH gytr l x 'y z'
+  gytr-log [x] [y z]

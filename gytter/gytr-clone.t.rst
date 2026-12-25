@@ -52,3 +52,14 @@ and falls back to ~/git when $GIT_ORG_HOME is unset::
   Cloning into '*fakehome/git/myorg/myrepo/master'... (glob)
   $ test -d "$HOME/git/myorg/myrepo/myrepo.git"
   $ test -f "$HOME/git/myorg/myrepo/master/a"
+
+gytr cl is an alias for gytr-clone::
+
+  $ mkdir fake
+  $ cat >fake/gytr-clone <<'EOF'
+  > #!/bin/sh
+  > printf 'gytr-clone'; printf ' [%s]' "$@"; echo
+  > EOF
+  $ chmod +x fake/gytr-clone
+  $ PATH=$PWD/fake:$PATH gytr cl x 'y z'
+  gytr-clone [x] [y z]
