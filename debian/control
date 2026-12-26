@@ -23,7 +23,7 @@ Description: jm-util
 
 Package: jm-util-core
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, zsh, xdgenv
+Depends: ${shlibs:Depends}, ${misc:Depends}, zsh, xdgenv, dzen2
 Description: jm-util core utilities and dispatcher
  The jm dispatcher, jm_prelude, and the miscellaneous single-purpose
  utilities shared by the rest of the jm-util collection.
